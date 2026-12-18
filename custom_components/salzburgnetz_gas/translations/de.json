@@ -1,0 +1,50 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Salzburg Netz Gas Meter",
+        "description": "Erstelle im Serviceportal von Salzburg Netz unter **Mein Benutzerkonto → API Schlüssel** einen API-Schlüssel und gib ihn mit der Kundennummer (GPNR) ein, für die er erstellt wurde.",
+        "data": {
+          "api_key": "API-Schlüssel",
+          "gpnr": "Kundennummer (GPNR)"
+        },
+        "data_description": {
+          "api_key": "Der Schlüssel, den du im Serviceportal unter Mein Benutzerkonto → API Schlüssel erstellt hast.",
+          "gpnr": "Die Kundennummer, für die der Schlüssel erstellt wurde, wie im Serviceportal angezeigt."
+        }
+      },
+      "metering_point": {
+        "title": "Gas-Zählpunkt",
+        "description": "Zur Kundennummer gehören mehrere Gas-Zählpunkte. Das Datum ist das der letzten Ablesung: Wähle den mit dem neuesten Datum, die anderen gehören zu beendeten Verträgen.",
+        "data": {
+          "metering_point": "Zählpunkt"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Neuer API-Schlüssel",
+        "description": "Salzburg Netz hat den API-Schlüssel abgelehnt. Erstelle im Serviceportal einen neuen und gib ihn hier ein.",
+        "data": {
+          "api_key": "API-Schlüssel"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Salzburg Netz ist nicht erreichbar. Versuche es später noch einmal.",
+      "customer_number_refused": "Salzburg Netz hat die Kundennummer abgelehnt. Prüfe sie und ob der API-Schlüssel für sie erstellt wurde.",
+      "invalid_auth": "Der API-Schlüssel wurde abgelehnt.",
+      "no_gas_metering_point": "Zu dieser Kundennummer gibt es keinen Gas-Zählerstand.",
+      "unknown": "Unerwarteter Fehler."
+    },
+    "abort": {
+      "already_configured": "Dieser Zählpunkt ist schon eingerichtet.",
+      "reauth_successful": "Der neue API-Schlüssel wird verwendet."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "meter_reading": {
+        "name": "Zählerstand"
+      }
+    }
+  }
+}

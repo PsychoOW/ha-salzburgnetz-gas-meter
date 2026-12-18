@@ -1,0 +1,50 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Salzburg Netz Gas Meter",
+        "description": "Create an API key in the Salzburg Netz service portal under **Mein Benutzerkonto → API Schlüssel** and enter it with the customer number (GPNR) it was created for.",
+        "data": {
+          "api_key": "API key",
+          "gpnr": "Customer number (GPNR)"
+        },
+        "data_description": {
+          "api_key": "The key created in the service portal under Mein Benutzerkonto → API Schlüssel.",
+          "gpnr": "The customer number the key was created for, as shown in the service portal."
+        }
+      },
+      "metering_point": {
+        "title": "Gas metering point",
+        "description": "The customer number has several gas metering points. The date is that of the newest meter reading: choose the one with a recent date, the others belong to ended contracts.",
+        "data": {
+          "metering_point": "Metering point"
+        }
+      },
+      "reauth_confirm": {
+        "title": "New API key",
+        "description": "Salzburg Netz rejected the API key. Create a new one in the service portal and enter it here.",
+        "data": {
+          "api_key": "API key"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Salzburg Netz could not be reached. Try again later.",
+      "customer_number_refused": "Salzburg Netz refused the customer number. Check it and that the API key was created for it.",
+      "invalid_auth": "The API key was rejected.",
+      "no_gas_metering_point": "The customer number has no gas meter reading.",
+      "unknown": "Unexpected error."
+    },
+    "abort": {
+      "already_configured": "This metering point is already set up.",
+      "reauth_successful": "The new API key is in use."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "meter_reading": {
+        "name": "Meter reading"
+      }
+    }
+  }
+}
