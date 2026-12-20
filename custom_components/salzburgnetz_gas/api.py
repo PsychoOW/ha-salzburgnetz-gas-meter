@@ -7,6 +7,7 @@ of every metering point of it, ended contracts at an earlier address included, s
 rows are picked by metering point here. A gas metering point is refused as ``ZP`` by
 the API (HTTP 400), which is why none is ever sent.
 """
+
 from __future__ import annotations
 
 import re
@@ -41,7 +42,7 @@ class InvalidAuth(ApiError):
 
 
 class CannotConnect(ApiError):
-    """The API did not answer, or not in a usable way, or refused for too many requests."""
+    """The API did not answer, answered unusably, or refused (too many requests)."""
 
 
 class Refused(ApiError):
@@ -84,7 +85,10 @@ class GasData:
         if len(self.readings) < 2:
             return None
         previous, latest = self.readings[-2:]
-        if previous.meter_number != latest.meter_number or latest.cubic_meters < previous.cubic_meters:
+        if (
+            previous.meter_number != latest.meter_number
+            or latest.cubic_meters < previous.cubic_meters
+        ):
             return None
         return round(latest.cubic_meters - previous.cubic_meters, 3)
 
@@ -125,7 +129,7 @@ def _field(row: dict[str, Any], *names: str) -> str:
 
 
 def _number(text: str) -> float | None:
-    """Return a number written with the decimal comma of the API (or a decimal point)."""
+    """Return a number written with the API's decimal comma (or a decimal point)."""
     text = text.replace(" ", "").replace("\u00a0", "")
     if not text:
         return None
@@ -198,7 +202,9 @@ def gas_metering_points(rows: list[dict[str, Any]]) -> dict[str, date]:
     return dict(sorted(newest.items(), key=lambda item: item[1], reverse=True))
 
 
-def parse_readings(rows: list[dict[str, Any]], metering_point: str) -> tuple[Reading, ...]:
+def parse_readings(
+    rows: list[dict[str, Any]], metering_point: str
+) -> tuple[Reading, ...]:
     """Return the meter readings of one metering point, oldest first.
 
     A reading that is listed twice counts once. On the day a meter is replaced, the new
@@ -212,7 +218,9 @@ def parse_readings(rows: list[dict[str, Any]], metering_point: str) -> tuple[Rea
             LOGGER.debug("Skipping an unusable meter reading row")
             continue
         readings.add(reading)
-    return tuple(sorted(readings, key=lambda reading: (reading.day, -reading.cubic_meters)))
+    return tuple(
+        sorted(readings, key=lambda reading: (reading.day, -reading.cubic_meters))
+    )
 
 
 def parse_bills(rows: list[dict[str, Any]], metering_point: str) -> tuple[Bill, ...]:
@@ -297,7 +305,9 @@ class SalzburgNetzGasApi:
         detail = ""
         if isinstance(payload, dict):
             detail = _text(
-                payload.get("detail") or payload.get("details") or payload.get("message")
+                payload.get("detail")
+                or payload.get("details")
+                or payload.get("message")
             )
         text = f"{url} answered HTTP {status}" + (f": {detail}" if detail else "")
 

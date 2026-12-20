@@ -1,4 +1,5 @@
 """The meter reading sensor of a gas metering point."""
+
 from __future__ import annotations
 
 from typing import Any

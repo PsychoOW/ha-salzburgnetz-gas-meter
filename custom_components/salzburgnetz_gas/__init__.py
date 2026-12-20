@@ -1,4 +1,5 @@
 """Salzburg Netz Gas: the meter reading and billed energy of a gas meter."""
+
 from __future__ import annotations
 
 from homeassistant.const import Platform
@@ -12,7 +13,9 @@ from .coordinator import SalzburgNetzGasConfigEntry, SalzburgNetzGasCoordinator
 PLATFORMS: list[Platform] = [Platform.SENSOR]
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: SalzburgNetzGasConfigEntry) -> bool:
+async def async_setup_entry(
+    hass: HomeAssistant, entry: SalzburgNetzGasConfigEntry
+) -> bool:
     """Set up a gas metering point from a config entry."""
     api = SalzburgNetzGasApi(
         async_get_clientsession(hass), entry.data[CONF_API_KEY], entry.data[CONF_GPNR]
@@ -25,6 +28,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: SalzburgNetzGasConfigEnt
     return True
 
 
-async def async_unload_entry(hass: HomeAssistant, entry: SalzburgNetzGasConfigEntry) -> bool:
+async def async_unload_entry(
+    hass: HomeAssistant, entry: SalzburgNetzGasConfigEntry
+) -> bool:
     """Unload a config entry."""
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)

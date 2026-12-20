@@ -1,13 +1,8 @@
 """Tests of the entry: the sensor, the statistic and what happens when the API fails."""
+
 from datetime import UTC, datetime
 
 import pytest
-from homeassistant.components.recorder import Recorder
-from homeassistant.components.recorder.statistics import statistics_during_period
-from homeassistant.config_entries import ConfigEntryState
-from homeassistant.core import HomeAssistant
-from homeassistant.helpers import device_registry as dr
-from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.components.recorder.common import (
     async_wait_recording_done,
@@ -24,15 +19,26 @@ from custom_components.salzburgnetz_gas.const import (
     UPDATE_INTERVAL,
 )
 from custom_components.salzburgnetz_gas.statistics import async_import_bills
+from homeassistant.components.recorder import Recorder
+from homeassistant.components.recorder.statistics import statistics_during_period
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 
 from .data import CONSUMPTION, GAS, GPNR, OLD, READINGS, STATISTIC, bill, row
 
 THREE_BILLS = [(4000.0, 4000.0), (9300.0, 9300.0), (15700.0, 15700.0)]
 
 
-def _answer(aioclient_mock: AiohttpClientMocker, readings=READINGS, consumption=CONSUMPTION) -> None:
+def _answer(
+    aioclient_mock: AiohttpClientMocker, readings=READINGS, consumption=CONSUMPTION
+) -> None:
     """Let the API answer both categories; a status instead of a body is an error."""
-    for url, answer in ((api.READINGS_URL, readings), (api.CONSUMPTION_URL, consumption)):
+    for url, answer in (
+        (api.READINGS_URL, readings),
+        (api.CONSUMPTION_URL, consumption),
+    ):
         if isinstance(answer, int):
             aioclient_mock.post(url, status=answer)
         else:
@@ -42,7 +48,9 @@ def _answer(aioclient_mock: AiohttpClientMocker, readings=READINGS, consumption=
 async def _setup(hass: HomeAssistant, point: str = GAS) -> MockConfigEntry:
     """Add the entry of a metering point and set it up."""
     entry = MockConfigEntry(
-        domain=DOMAIN, unique_id=point, title="Salzburg Netz Gas",
+        domain=DOMAIN,
+        unique_id=point,
+        title="Salzburg Netz Gas",
         data={CONF_API_KEY: "key", CONF_GPNR: GPNR, CONF_METERING_POINT: point},
     )
     entry.add_to_hass(hass)
@@ -53,7 +61,9 @@ async def _setup(hass: HomeAssistant, point: str = GAS) -> MockConfigEntry:
 
 def _state(hass: HomeAssistant, point: str = GAS):
     """Return the state of the meter reading sensor of a metering point."""
-    entity_id = er.async_get(hass).async_get_entity_id("sensor", DOMAIN, f"{point}_meter_reading")
+    entity_id = er.async_get(hass).async_get_entity_id(
+        "sensor", DOMAIN, f"{point}_meter_reading"
+    )
     assert entity_id, "the sensor was not created"
     return hass.states.get(entity_id)
 
@@ -62,8 +72,14 @@ async def _stored(hass: HomeAssistant, recorder: Recorder) -> list[tuple[float, 
     """Return (state, sum) of every stored row of the energy statistic."""
     await async_wait_recording_done(hass)
     found = await recorder.async_add_executor_job(
-        statistics_during_period, hass, datetime(2000, 1, 1, tzinfo=UTC), None,
-        {STATISTIC}, "hour", None, {"state", "sum"},
+        statistics_during_period,
+        hass,
+        datetime(2000, 1, 1, tzinfo=UTC),
+        None,
+        {STATISTIC},
+        "hour",
+        None,
+        {"state", "sum"},
     )
     return [(row["state"], row["sum"]) for row in found.get(STATISTIC, [])]
 
@@ -71,7 +87,7 @@ async def _stored(hass: HomeAssistant, recorder: Recorder) -> list[tuple[float, 
 async def test_the_sensor_shows_the_newest_meter_reading(
     recorder_mock: Recorder, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
 ) -> None:
-    """The reading in m³ with the newest bill; the ended contract and the electricity are not mixed in."""
+    """Reading in m³ with the newest bill; ended contract and electricity stay out."""
     _answer(aioclient_mock)
     entry = await _setup(hass)
     assert entry.state is ConfigEntryState.LOADED
@@ -92,7 +108,9 @@ async def test_the_sensor_shows_the_newest_meter_reading(
     assert state.attributes["kwh_per_m3"] == round(6400 / 600.5, 3)
     assert state.attributes["energy_statistic_id"] == STATISTIC
 
-    device = dr.async_get(hass).async_get_device_by_identifier((DOMAIN, GAS), entry.entry_id)
+    device = dr.async_get(hass).async_get_device_by_identifier(
+        (DOMAIN, GAS), entry.entry_id
+    )
     assert device.manufacturer == "Salzburg Netz GmbH"
     assert device.name == "Salzburg Netz Gas 0000004"
 
@@ -134,8 +152,10 @@ async def test_the_billed_energy_is_imported_at_the_end_of_each_period(
     assert await _stored(hass, recorder_mock) == THREE_BILLS
 
 
-async def test_stored_and_new_periods_are_merged(recorder_mock: Recorder, hass: HomeAssistant) -> None:
-    """An old period the API no longer lists stays, a corrected one is replaced, a new one is added."""
+async def test_stored_and_new_periods_are_merged(
+    recorder_mock: Recorder, hass: HomeAssistant
+) -> None:
+    """An old period the API no longer lists stays, a corrected one is replaced."""
     first, second, third = (
         bill(GAS, "01.10.2023", "01.10.2024", "4000"),
         bill(GAS, "02.10.2024", "01.10.2025", "5300"),
@@ -143,18 +163,24 @@ async def test_stored_and_new_periods_are_merged(recorder_mock: Recorder, hass: 
     )
 
     async def poll(*rows: dict) -> None:
-        await async_import_bills(hass, GAS, "Salzburg Netz Gas Consumption", parse_bills(list(rows), GAS))
+        await async_import_bills(
+            hass, GAS, "Salzburg Netz Gas Consumption", parse_bills(list(rows), GAS)
+        )
 
     await poll(first, second, third)
     assert await _stored(hass, recorder_mock) == THREE_BILLS
 
     await poll(second, bill(GAS, "02.10.2026", "01.10.2027", "7000"), third)
-    assert await _stored(hass, recorder_mock) == THREE_BILLS + [(22700.0, 22700.0)]
+    assert await _stored(hass, recorder_mock) == [*THREE_BILLS, (22700.0, 22700.0)]
 
     # The second period was billed again with another value.
     await poll(bill(GAS, "02.10.2024", "01.10.2025", "5400"))
     assert await _stored(hass, recorder_mock) == [
-        (4000.0, 4000.0), (9400.0, 9400.0), (15800.0, 15800.0), (22800.0, 22800.0)]
+        (4000.0, 4000.0),
+        (9400.0, 9400.0),
+        (15800.0, 15800.0),
+        (22800.0, 22800.0),
+    ]
 
 
 async def _import(hass: HomeAssistant, *rows: dict) -> None:
@@ -167,7 +193,7 @@ async def _import(hass: HomeAssistant, *rows: dict) -> None:
 async def test_a_period_billed_again_with_another_last_day_counts_once(
     recorder_mock: Recorder, hass: HomeAssistant
 ) -> None:
-    """The old value is set to zero: only the new one counts, and the total stays right."""
+    """The old value is set to zero: only the new one counts, the total stays right."""
     first, second, third = (
         bill(GAS, "01.10.2023", "01.10.2024", "4000"),
         bill(GAS, "02.10.2024", "01.10.2025", "5300"),
@@ -202,7 +228,8 @@ async def test_a_period_that_only_touches_a_stored_one_does_not_replace_it(
     )
     assert await _stored(hass, recorder_mock) == [(4000.0, 4000.0), (9300.0, 9300.0)]
 
-    # Not listed again here: the stored period stays, though the new one starts on its last day.
+    # Not listed again here: the stored period stays, though the new one starts on
+    # its last day.
     await _import(hass, bill(GAS, "01.10.2025", "30.09.2026", "6400"))
     assert await _stored(hass, recorder_mock) == [
         (4000.0, 4000.0),
@@ -215,15 +242,23 @@ async def test_two_periods_ending_on_one_day_are_both_counted(
     recorder_mock: Recorder, hass: HomeAssistant
 ) -> None:
     """A meter replaced on the day of the bill has two periods ending that day."""
-    rows = [bill(GAS, "01.01.2026", "01.10.2026", "100"), bill(GAS, "01.06.2026", "01.10.2026", "50")]
-    await async_import_bills(hass, GAS, "Salzburg Netz Gas Consumption", parse_bills(rows, GAS))
+    rows = [
+        bill(GAS, "01.01.2026", "01.10.2026", "100"),
+        bill(GAS, "01.06.2026", "01.10.2026", "50"),
+    ]
+    await async_import_bills(
+        hass, GAS, "Salzburg Netz Gas Consumption", parse_bills(rows, GAS)
+    )
     assert await _stored(hass, recorder_mock) == [(100.0, 100.0), (150.0, 150.0)]
 
 
 async def test_a_failed_poll_keeps_the_last_data(
-    recorder_mock: Recorder, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, caplog
+    recorder_mock: Recorder,
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    caplog,
 ) -> None:
-    """The reading changes once a year: the sensor stays available until the next try."""
+    """The reading changes once a year: the sensor stays available till the next try."""
     _answer(aioclient_mock)
     entry = await _setup(hass)
 
@@ -242,9 +277,12 @@ async def test_a_failed_poll_keeps_the_last_data(
 
 
 async def test_the_meter_reading_stays_when_the_bills_cannot_be_read(
-    recorder_mock: Recorder, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, caplog
+    recorder_mock: Recorder,
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    caplog,
 ) -> None:
-    """A refused ``consumption`` leaves a sensor without bill attributes; a later poll adds them."""
+    """A refused ``consumption`` leaves a sensor without bill attributes for now."""
     _answer(aioclient_mock, consumption=429)
     entry = await _setup(hass)
     assert entry.state is ConfigEntryState.LOADED
@@ -268,11 +306,17 @@ async def test_the_meter_reading_stays_when_the_bills_cannot_be_read(
 
 @pytest.mark.parametrize(
     "readings",
-    [503, {"Vertraege": [r for r in READINGS["Vertraege"] if GAS not in r["Zählpunkt"]]}],
+    [
+        503,
+        {"Vertraege": [r for r in READINGS["Vertraege"] if GAS not in r["Zählpunkt"]]},
+    ],
     ids=["api down", "no reading of the metering point"],
 )
 async def test_the_setup_is_tried_again_when_there_is_no_reading(
-    recorder_mock: Recorder, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, readings
+    recorder_mock: Recorder,
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    readings,
 ) -> None:
     """Without a first reading there is nothing to show, so Home Assistant retries."""
     _answer(aioclient_mock, readings=readings)

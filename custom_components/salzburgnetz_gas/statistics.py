@@ -11,6 +11,7 @@ bill replaces its old value. A period that is billed again with another last day
 cannot replace its old value by the time it is booked at, so the old value is set to
 zero instead (see ``_stored_periods``).
 """
+
 from __future__ import annotations
 
 from datetime import UTC, date, datetime, timedelta
@@ -121,14 +122,18 @@ async def async_import_bills(
 
     # The bills of the poll replace what is stored for their period. A bill for a
     # period that is new to the statistic may be an old period billed again with
-    # another last day: what is stored for it and not listed by this poll is set to zero.
+    # another last day: what is stored for it and not listed by this poll is
+    # set to zero.
     booked = _booked_at(bills)
     listed = {timestamp for _, timestamp in booked}
     stored_periods = _stored_periods(energy)
     for bill, timestamp in booked:
         if timestamp not in stored_periods:
             for old, (first, last) in stored_periods.items():
-                if old not in listed and _overlap_days(first, last, bill) >= _MIN_OVERLAP_DAYS:
+                if (
+                    old not in listed
+                    and _overlap_days(first, last, bill) >= _MIN_OVERLAP_DAYS
+                ):
                     energy[old] = 0.0
         energy[timestamp] = bill.kwh
     if not energy:

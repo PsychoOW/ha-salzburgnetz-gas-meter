@@ -1,4 +1,5 @@
 """Fixtures of the Salzburg Netz Gas tests."""
+
 import pytest
 
 pytest_plugins = "pytest_homeassistant_custom_component"

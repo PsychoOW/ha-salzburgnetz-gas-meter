@@ -1,4 +1,5 @@
 """Config flow: API key and customer number, then the gas metering point."""
+
 from __future__ import annotations
 
 from collections.abc import Mapping
@@ -49,7 +50,9 @@ class SalzburgNetzGasConfigFlow(ConfigFlow, domain=DOMAIN):
         self._gpnr = ""
         self._found: dict[str, date] = {}
 
-    async def _async_check(self, api_key: str, gpnr: str) -> tuple[dict[str, date], str | None]:
+    async def _async_check(
+        self, api_key: str, gpnr: str
+    ) -> tuple[dict[str, date], str | None]:
         """Read the meter readings; return the gas metering points, or an error key."""
         api = SalzburgNetzGasApi(async_get_clientsession(self.hass), api_key, gpnr)
         try:
@@ -102,7 +105,7 @@ class SalzburgNetzGasConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_metering_point(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Let the user pick one of several gas metering points of the customer number."""
+        """Let the user pick one of several gas metering points."""
         if user_input is not None:
             return await self._async_create(user_input[CONF_METERING_POINT])
 
@@ -117,8 +120,12 @@ class SalzburgNetzGasConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="metering_point",
             data_schema=probatio.Schema(
                 {
-                    probatio.Required(CONF_METERING_POINT, default=options[0]["value"]): SelectSelector(
-                        SelectSelectorConfig(options=options, mode=SelectSelectorMode.LIST)
+                    probatio.Required(
+                        CONF_METERING_POINT, default=options[0]["value"]
+                    ): SelectSelector(
+                        SelectSelectorConfig(
+                            options=options, mode=SelectSelectorMode.LIST
+                        )
                     )
                 }
             ),
@@ -137,7 +144,9 @@ class SalzburgNetzGasConfigFlow(ConfigFlow, domain=DOMAIN):
             },
         )
 
-    async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
+    async def async_step_reauth(
+        self, entry_data: Mapping[str, Any]
+    ) -> ConfigFlowResult:
         """Start asking for a new API key after the old one was rejected."""
         return await self.async_step_reauth_confirm()
 

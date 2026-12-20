@@ -1,4 +1,5 @@
 """Constants of the Salzburg Netz Gas integration."""
+
 from __future__ import annotations
 
 import logging

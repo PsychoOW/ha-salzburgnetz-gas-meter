@@ -1,4 +1,5 @@
 """Reads the gas data and keeps the Energy dashboard statistic up to date."""
+
 from __future__ import annotations
 
 from homeassistant.config_entries import ConfigEntry
@@ -33,7 +34,11 @@ class SalzburgNetzGasCoordinator(DataUpdateCoordinator[GasData]):
     ) -> None:
         """Initialize the coordinator."""
         super().__init__(
-            hass, LOGGER, config_entry=entry, name=DOMAIN, update_interval=UPDATE_INTERVAL
+            hass,
+            LOGGER,
+            config_entry=entry,
+            name=DOMAIN,
+            update_interval=UPDATE_INTERVAL,
         )
         self.api = api
         self.metering_point: str = entry.data[CONF_METERING_POINT]
@@ -48,12 +53,16 @@ class SalzburgNetzGasCoordinator(DataUpdateCoordinator[GasData]):
         """
         previous = self.data
         try:
-            readings = parse_readings(await self.api.async_readings(), self.metering_point)
+            readings = parse_readings(
+                await self.api.async_readings(), self.metering_point
+            )
         except InvalidAuth as err:
             raise ConfigEntryAuthFailed(str(err)) from err
         except ApiError as err:
             if previous is not None:
-                LOGGER.warning("Could not read the meter readings, keeping the last: %s", err)
+                LOGGER.warning(
+                    "Could not read the meter readings, keeping the last: %s", err
+                )
                 return previous
             raise UpdateFailed(str(err)) from err
         if not readings:
@@ -73,6 +82,9 @@ class SalzburgNetzGasCoordinator(DataUpdateCoordinator[GasData]):
 
         if bills:
             await async_import_bills(
-                self.hass, self.metering_point, statistic_name(self.metering_point), bills
+                self.hass,
+                self.metering_point,
+                statistic_name(self.metering_point),
+                bills,
             )
         return GasData(readings, bills)
