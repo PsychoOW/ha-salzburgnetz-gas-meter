@@ -142,8 +142,8 @@ Home Assistant calculates **no costs** for this statistic.
 - Your API key and customer number are stored in Home Assistant and sent **only** to
   `api.salzburgnetz.at` over HTTPS. There are no other servers and no tracking.
 - If a request fails, Home Assistant keeps the last values and tries again later.
-- If Salzburg Netz corrects a bill, the corrected value replaces the old one. Periods stay in the
-  history even if the interface stops listing them.
+- If Salzburg Netz corrects a bill, the corrected value replaces the old one, even if the last day
+  of the period changed. Periods stay in the history even if the interface stops listing them.
 
 ### Questions and troubleshooting
 
@@ -339,8 +339,9 @@ Für diese Statistik rechnet Home Assistant **keine Kosten** aus.
   HTTPS an `api.salzburgnetz.at` gesendet. Es gibt keine anderen Server und kein Tracking.
 - Schlägt eine Anfrage fehl, behält Home Assistant die letzten Werte und versucht es später
   erneut.
-- Korrigiert Salzburg Netz eine Abrechnung, ersetzt der neue Wert den alten. Zeiträume bleiben im
-  Verlauf, auch wenn die Schnittstelle sie nicht mehr liefert.
+- Korrigiert Salzburg Netz eine Abrechnung, ersetzt der neue Wert den alten, auch wenn sich der
+  letzte Tag des Zeitraums geändert hat. Zeiträume bleiben im Verlauf, auch wenn die Schnittstelle
+  sie nicht mehr liefert.
 
 ### Fragen und Fehlersuche
 
