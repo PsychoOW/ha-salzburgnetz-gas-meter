@@ -157,6 +157,60 @@ async def test_stored_and_new_periods_are_merged(recorder_mock: Recorder, hass: 
         (4000.0, 4000.0), (9400.0, 9400.0), (15800.0, 15800.0), (22800.0, 22800.0)]
 
 
+async def _import(hass: HomeAssistant, *rows: dict) -> None:
+    """Import the bills of these API rows, as a poll does."""
+    await async_import_bills(
+        hass, GAS, "Salzburg Netz Gas Consumption", parse_bills(list(rows), GAS)
+    )
+
+
+async def test_a_period_billed_again_with_another_last_day_counts_once(
+    recorder_mock: Recorder, hass: HomeAssistant
+) -> None:
+    """The old value is set to zero: only the new one counts, and the total stays right."""
+    first, second, third = (
+        bill(GAS, "01.10.2023", "01.10.2024", "4000"),
+        bill(GAS, "02.10.2024", "01.10.2025", "5300"),
+        bill(GAS, "02.10.2025", "01.10.2026", "6400"),
+    )
+    await _import(hass, first, second, third)
+    assert await _stored(hass, recorder_mock) == THREE_BILLS
+
+    # The last period is billed again: it ends a day earlier and has another value.
+    await _import(hass, first, second, bill(GAS, "02.10.2025", "30.09.2026", "6500"))
+    assert await _stored(hass, recorder_mock) == [
+        (4000.0, 4000.0),
+        (9300.0, 9300.0),
+        (15800.0, 15800.0),  # the new value, booked a day earlier
+        (15800.0, 15800.0),  # the old one, now zero
+    ]
+
+    # Listed again later, nothing changes.
+    await _import(hass, first, second, bill(GAS, "02.10.2025", "30.09.2026", "6500"))
+    assert len(await _stored(hass, recorder_mock)) == 4
+    assert (await _stored(hass, recorder_mock))[-1] == (15800.0, 15800.0)
+
+
+async def test_a_period_that_only_touches_a_stored_one_does_not_replace_it(
+    recorder_mock: Recorder, hass: HomeAssistant
+) -> None:
+    """Sharing the day one ends and the next starts is no overlap."""
+    await _import(
+        hass,
+        bill(GAS, "01.10.2023", "01.10.2024", "4000"),
+        bill(GAS, "02.10.2024", "01.10.2025", "5300"),
+    )
+    assert await _stored(hass, recorder_mock) == [(4000.0, 4000.0), (9300.0, 9300.0)]
+
+    # Not listed again here: the stored period stays, though the new one starts on its last day.
+    await _import(hass, bill(GAS, "01.10.2025", "30.09.2026", "6400"))
+    assert await _stored(hass, recorder_mock) == [
+        (4000.0, 4000.0),
+        (9300.0, 9300.0),
+        (15700.0, 15700.0),
+    ]
+
+
 async def test_two_periods_ending_on_one_day_are_both_counted(
     recorder_mock: Recorder, hass: HomeAssistant
 ) -> None:

@@ -201,24 +201,25 @@ def gas_metering_points(rows: list[dict[str, Any]]) -> dict[str, date]:
 def parse_readings(rows: list[dict[str, Any]], metering_point: str) -> tuple[Reading, ...]:
     """Return the meter readings of one metering point, oldest first.
 
-    On the day a meter is replaced, the new meter's lower value comes last.
+    A reading that is listed twice counts once. On the day a meter is replaced, the new
+    meter's lower value comes last.
     """
-    readings: list[Reading] = []
+    readings: set[Reading] = set()
     for row in rows:
         if _metering_point(row) != metering_point:
             continue
         if (reading := _parse_reading(row)) is None:
             LOGGER.debug("Skipping an unusable meter reading row")
             continue
-        readings.append(reading)
-    readings.sort(key=lambda reading: (reading.day, -reading.cubic_meters))
-    return tuple(readings)
+        readings.add(reading)
+    return tuple(sorted(readings, key=lambda reading: (reading.day, -reading.cubic_meters)))
 
 
 def parse_bills(rows: list[dict[str, Any]], metering_point: str) -> tuple[Bill, ...]:
     """Return the billed energy of one metering point per period, oldest first.
 
-    Other kinds of data, other units and a period that is listed twice are left out.
+    Other kinds of data, other units, a period that is listed twice and a negative
+    amount (a credit, no consumption) are left out.
     """
     periods: dict[tuple[date, date], float] = {}
     for row in rows:
@@ -235,6 +236,7 @@ def parse_bills(rows: list[dict[str, Any]], metering_point: str) -> tuple[Bill, 
             or end is None
             or end < start
             or value is None
+            or value < 0
             or _fold(_field(row, "Einheit")) != "kwh"
         ):
             continue

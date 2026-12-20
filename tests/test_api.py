@@ -61,6 +61,25 @@ def test_unusable_reading_rows_are_skipped() -> None:
     assert [r.cubic_meters for r in parse_readings(rows, GAS)] == [7.0]
 
 
+def test_a_reading_that_is_listed_twice_counts_once() -> None:
+    """The same reading twice must not look like a year without consumption."""
+    rows = [
+        row(GAS, "01.10.2025", "1500,25"),
+        row(GAS, "01.10.2026", "2100,75"),
+        row(GAS, "01.10.2026", "2100,75"),
+    ]
+    readings = parse_readings(rows, GAS)
+    assert [(r.day, r.cubic_meters) for r in readings] == [
+        (date(2025, 10, 1), 1500.25),
+        (date(2026, 10, 1), 2100.75),
+    ]
+    assert GasData(readings, ()).consumption_since_previous == 600.5
+
+    # Two different readings on one day (a replaced meter) are both kept.
+    replaced = [*rows, row(GAS, "01.10.2026", "3,0", meter="2")]
+    assert len(parse_readings(replaced, GAS)) == 3
+
+
 def test_the_field_names_may_be_spelled_without_umlauts() -> None:
     """"Zählpunkt" and "Zaehlpunkt" are the same field."""
     plain = {"Zaehlpunkt": GAS, "Ablesedatum": "2026-10-01", "Zaehlerstand": "1.234,5",
@@ -99,6 +118,18 @@ def test_unusable_bill_rows_are_skipped() -> None:
     backwards = bill(GAS, "31.12.2026", "01.01.2026", "1")
     empty = {**bill(GAS, "01.01.2026", "31.12.2026", "1"), "Wert": ""}
     assert parse_bills([wrong_unit, backwards, empty], GAS) == ()
+
+
+def test_a_negative_amount_is_no_consumption() -> None:
+    """A credit must not turn a period negative, whatever the order of the rows."""
+    billed = bill(GAS, "02.10.2025", "01.10.2026", "6400")
+    credit = bill(GAS, "02.10.2025", "01.10.2026", "-6400")
+    for rows in ([billed, credit], [credit, billed]):
+        assert [b.kwh for b in parse_bills(rows, GAS)] == [6400.0]
+    assert parse_bills([credit], GAS) == ()
+    # A period without any consumption is still a bill.
+    zero = bill(GAS, "02.10.2025", "01.10.2026", "0")
+    assert [b.kwh for b in parse_bills([zero], GAS)] == [0.0]
 
 
 def test_the_latest_bill() -> None:
