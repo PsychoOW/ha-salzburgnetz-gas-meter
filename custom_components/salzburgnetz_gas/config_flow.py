@@ -5,7 +5,7 @@ from collections.abc import Mapping
 from datetime import date
 from typing import Any
 
-import voluptuous as vol
+import probatio
 
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -88,10 +88,10 @@ class SalzburgNetzGasConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="user",
             data_schema=self.add_suggested_values_to_schema(
-                vol.Schema(
+                probatio.Schema(
                     {
-                        vol.Required(CONF_API_KEY): _KEY_FIELD,
-                        vol.Required(CONF_GPNR): str,
+                        probatio.Required(CONF_API_KEY): _KEY_FIELD,
+                        probatio.Required(CONF_GPNR): str,
                     }
                 ),
                 user_input,
@@ -115,9 +115,9 @@ class SalzburgNetzGasConfigFlow(ConfigFlow, domain=DOMAIN):
         ]
         return self.async_show_form(
             step_id="metering_point",
-            data_schema=vol.Schema(
+            data_schema=probatio.Schema(
                 {
-                    vol.Required(CONF_METERING_POINT, default=options[0]["value"]): SelectSelector(
+                    probatio.Required(CONF_METERING_POINT, default=options[0]["value"]): SelectSelector(
                         SelectSelectorConfig(options=options, mode=SelectSelectorMode.LIST)
                     )
                 }
@@ -157,6 +157,6 @@ class SalzburgNetzGasConfigFlow(ConfigFlow, domain=DOMAIN):
             errors["base"] = error
         return self.async_show_form(
             step_id="reauth_confirm",
-            data_schema=vol.Schema({vol.Required(CONF_API_KEY): _KEY_FIELD}),
+            data_schema=probatio.Schema({probatio.Required(CONF_API_KEY): _KEY_FIELD}),
             errors=errors,
         )
